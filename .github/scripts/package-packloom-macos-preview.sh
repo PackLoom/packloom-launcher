@@ -14,7 +14,7 @@ mv "$app" "install-macos/PackLoom Launcher.app"
 app="install-macos/PackLoom Launcher.app"
 codesign --force --deep --sign - --entitlements program_info/AdhocSignedApp.entitlements --options runtime "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-# Verify the native Apple Silicon slice loads its bundled Qt libraries.
+# Verify the runner-native slice loads its bundled Qt libraries.
 QT_QPA_PLATFORM=offscreen "$app/Contents/MacOS/packloomlauncher" --version
 ditto -c -k --sequesterRsrc --keepParent "$app" PackLoom-macOS-universal.zip
 test -s PackLoom-macOS-universal.zip

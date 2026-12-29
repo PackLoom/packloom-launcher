@@ -123,7 +123,8 @@ jobs:
 
   macos:
     name: macOS universal preview
-    runs-on: macos-26
+    # Compile both architectures on an Intel host to avoid ARM runner capacity outages.
+    runs-on: macos-26-intel
     timeout-minutes: 120
     env:
       ARTIFACT_NAME: PackLoom-macOS-Universal-Qt6
