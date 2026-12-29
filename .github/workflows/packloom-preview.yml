@@ -1,4 +1,4 @@
-name: PackLoom Windows preview
+name: PackLoom multi-platform preview
 on:
   workflow_dispatch:
   push:
@@ -59,4 +59,111 @@ jobs:
         with:
           name: PackLoom-Windows-x64-unsigned-preview
           path: install-portable
+          if-no-files-found: error
+
+  linux:
+    name: Linux ${{ matrix.arch }} preview
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+            triplet: x64-linux
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+            triplet: arm64-linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      ARTIFACT_NAME: PackLoom-Linux-${{ matrix.arch }}-Qt6
+      BUILD_PLATFORM: preview
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - name: Prepare tools directory
+        run: mkdir -p "$HOME/bin"
+      - uses: ./.github/actions/setup-dependencies/linux
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.15'
+      - uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: '6.11.2'
+          setup-python: false
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@16db45a70b5905ad596941b223469bc86a56901e
+          modules: qtimageformats qtnetworkauth
+      - name: Configure and build
+        shell: bash
+        env:
+          TRIPLET: ${{ matrix.triplet }}
+        run: |
+          set -euo pipefail
+          cmake --preset ci -D VCPKG_HOST_TRIPLET="$TRIPLET" -D VCPKG_TARGET_TRIPLET="$TRIPLET" -D "Qt6_DIR=$QT_ROOT_DIR" -D Launcher_WARNING_AS_ERROR=OFF -D ENABLE_LTO=OFF
+          cmake --build --preset ci --config Release --parallel 3
+          QT_QPA_PLATFORM=offscreen ctest --preset ci --build-config Release
+      - name: Build and run native PackLoom regression fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S tests/packloom-preview -B build-preview -G Ninja -D CMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+          cmake --build build-preview --parallel 3
+          ctest --test-dir build-preview --output-on-failure
+      - name: Package unsigned AppImage
+        shell: bash
+        env:
+          APPIMAGE_ARCH: ${{ matrix.arch }}
+        run: bash .github/scripts/package-packloom-linux-preview.sh
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: PackLoom-Linux-${{ matrix.arch }}-AppImage-preview
+          path: PackLoom-Linux-${{ matrix.arch }}.AppImage
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal preview
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      ARTIFACT_NAME: PackLoom-macOS-Universal-Qt6
+      BUILD_PLATFORM: preview
+      CMAKE_OSX_ARCHITECTURES: x86_64;arm64
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-dependencies/macos
+        with:
+          build-type: Release
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.15'
+      - uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: '6.11.2'
+          setup-python: false
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@16db45a70b5905ad596941b223469bc86a56901e
+          modules: qtimageformats qtnetworkauth
+      - name: Configure and build universal application
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake --preset ci -D VCPKG_HOST_TRIPLET=universal-osx -D VCPKG_TARGET_TRIPLET=universal-osx -D "Qt6_DIR=$QT_ROOT_DIR" -D "CMAKE_OSX_ARCHITECTURES=$CMAKE_OSX_ARCHITECTURES" -D "CMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET" -D Launcher_WARNING_AS_ERROR=OFF -D ENABLE_LTO=OFF
+          cmake --build --preset ci --config Release --parallel 2
+          QT_QPA_PLATFORM=offscreen ctest --preset ci --build-config Release
+      - name: Build and run native PackLoom regression fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S tests/packloom-preview -B build-preview -G Ninja -D CMAKE_PREFIX_PATH="$QT_ROOT_DIR" -D "CMAKE_OSX_ARCHITECTURES=$CMAKE_OSX_ARCHITECTURES" -D "CMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
+          cmake --build build-preview --parallel 2
+          ctest --test-dir build-preview --output-on-failure
+      - name: Package and ad-hoc sign macOS preview
+        run: bash .github/scripts/package-packloom-macos-preview.sh
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: PackLoom-macOS-universal-ad-hoc-preview
+          path: PackLoom-macOS-universal.zip
           if-no-files-found: error

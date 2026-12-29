@@ -7,13 +7,19 @@ All upstream license and attribution notices remain applicable.
 
 Click **PackLoom projects** in the launcher menu, connect using a browser device code, and choose a development workspace (editor/admin/owner) or a published release (read-only player/viewer). Development and published instances use different directories. Config pushes are review-only text edits with compare-and-swap bases; local deletions, worlds and player settings are never uploaded automatically. Admins can publish a reviewed workspace as an immutable version. Select an older published version to roll back pack-owned files.
 The preview intentionally refuses custom-uploaded mods, unpinned loaders, missing checksums, modified managed files with a remote conflict, and loader/Minecraft-version transitions on existing instances. Browser-only provider downloads require selecting the exact local file. Existing failed-download predecessors remain until all replacements are staged/verified. A failed install either rolls back or retains recovery backups; no silent conflict overwrite. No background sync and no automatic push. Launches remain normal Prism Minecraft launches with genuine Microsoft account authorization; register and configure your own permitted Microsoft client ID (no upstream API credential defaults are used).
-Launcher tokens are memory-only in this preview and may be revoked from /launcher/connect on the website. A separately enabled compatible PackLoom server is required. This branch is a portable development preview; don't install it over an existing Prism data directory. Windows portable distribution is the intended initial target; desktop packaging on other platforms and installers are not yet qualified. Never publish private backend code or credentials in this repository.
+Launcher tokens are memory-only in this preview and may be revoked from /launcher/connect on the website. A separately enabled compatible PackLoom server is required. This branch is a portable development preview; don't install it over an existing Prism data directory. The preview targets Windows portable, Linux AppImage (x86_64 and aarch64), and macOS universal (Ventura or newer); installers and production release signing remain out of scope. Never publish private backend code or credentials in this repository.
 
 
 
-## Building a Windows preview
+## Building multi-platform previews
 
-After review, pushing the packloom-integration branch runs the **PackLoom Windows preview** workflow. Once the workflow is on the default branch, it can also be started manually. It uses upstream dependency setup (Windows 2022 MSVC, Qt 6.11.2, Java 17 and vcpkg), builds the full application, runs upstream tests and the PackLoom regression harness, installs the portable component, and uploads an unsigned artifact only. It never publishes a release or installer. The Microsoft client ID is intentionally empty in this test build; register your own approved app before distributing a gameplay-capable build.
+After review, pushing the packloom-integration branch runs the **PackLoom multi-platform preview** workflow. Once the workflow is on the default branch, it can also be started manually. All jobs use the same source commit, upstream dependency setup (Qt 6.11.2, Java and vcpkg), and run the upstream tests and native PackLoom regression fixture.
+
+- Windows x64: unsigned portable preview archive.
+- Linux x86_64 and aarch64: unsigned AppImages with PackLoom-specific desktop metadata. Mark the downloaded AppImage executable before starting it on a supported Linux desktop.
+- macOS universal: zipped .app with Intel and Apple Silicon executable slices, ad-hoc signed for testing but not notarized. macOS may reject it under Gatekeeper; a Developer ID signature and notarization are needed for a normal public distribution.
+
+The CI workflow publishes Actions artifacts only, not installers, releases, automatic update feeds, or any signing secrets. The Microsoft client ID is intentionally empty in this test build; register your own approved app before distributing a gameplay-capable build.
 
 For a local native regression check with Qt 6.8+ and a C++23 compiler:
 
