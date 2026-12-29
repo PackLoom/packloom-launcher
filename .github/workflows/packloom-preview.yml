@@ -135,9 +135,23 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
-      - uses: ./.github/actions/setup-dependencies/macos
-        with:
-          build-type: Release
+      # The hosted Intel image already has Ninja, JDK 17 and vcpkg.
+      # ECM is supplied by vcpkg.json; Mono is only used for Debug NuGet caching.
+      # Do not invoke Homebrew, which now builds many Intel dependencies from source.
+      - name: Verify preinstalled macOS build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ninja
+          ninja --version
+          cmake --version
+          java_home="${JAVA_HOME_17_X64:?JDK 17 missing from runner}"
+          test -x "$java_home/bin/javac"
+          "$java_home/bin/javac" -version
+          echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
+          echo "$java_home/bin" >> "$GITHUB_PATH"
+          test -d "${VCPKG_INSTALLATION_ROOT:?vcpkg missing from runner}"
+          echo "VCPKG_ROOT=$VCPKG_INSTALLATION_ROOT" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.15'
