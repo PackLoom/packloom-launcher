@@ -1,6 +1,9 @@
 name: PackLoom Windows preview
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - packloom-integration
 permissions:
   contents: read
 jobs:

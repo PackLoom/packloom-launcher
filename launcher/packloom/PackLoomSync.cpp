@@ -356,4 +356,3 @@ bool acceptPush(const QString& root,const QJsonObject& state,const QJsonArray& a
     current.insert("tracked",tracked);return saveJson(QDir(root).filePath(StateFile),current,error);
 }
 }
-

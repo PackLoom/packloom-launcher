@@ -13,7 +13,7 @@ Launcher tokens are memory-only in this preview and may be revoked from /launche
 
 ## Building a Windows preview
 
-After the fork changes are reviewed/pushed, manually run the **PackLoom Windows preview** workflow. It uses upstream dependency setup (Windows 2022 MSVC, Qt 6.11.2, Java 17 and vcpkg), builds the full application, runs upstream tests and the PackLoom regression harness, installs the portable component, and uploads an unsigned artifact only. It never publishes a release or installer. The Microsoft client ID is intentionally empty in this test build; register your own approved app before distributing a gameplay-capable build.
+After review, pushing the packloom-integration branch runs the **PackLoom Windows preview** workflow. Once the workflow is on the default branch, it can also be started manually. It uses upstream dependency setup (Windows 2022 MSVC, Qt 6.11.2, Java 17 and vcpkg), builds the full application, runs upstream tests and the PackLoom regression harness, installs the portable component, and uploads an unsigned artifact only. It never publishes a release or installer. The Microsoft client ID is intentionally empty in this test build; register your own approved app before distributing a gameplay-capable build.
 
 For a local native regression check with Qt 6.8+ and a C++23 compiler:
 

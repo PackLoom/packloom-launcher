@@ -16,4 +16,3 @@ bool acceptPush(const QString& instanceRoot, const QJsonObject& state, const QJs
 bool safePath(const QString& path);
 bool trustedDownload(const QString& url);
 }
-

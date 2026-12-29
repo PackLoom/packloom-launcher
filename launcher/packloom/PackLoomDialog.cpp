@@ -261,4 +261,3 @@ void Dialog::disconnectAccount(){
     status->setText(tr("Disconnected and launcher authorization revoked."));
 }
 }
-
