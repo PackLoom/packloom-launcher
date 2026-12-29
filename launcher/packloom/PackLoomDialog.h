@@ -10,6 +10,15 @@ class QPushButton;
 class QNetworkAccessManager;
 class QTimer;
 namespace PackLoom {
+// Only the human-readable pairing code is displayed and copied, never the device token.
+class PairingCodeWidget : public QWidget {
+public:
+    explicit PairingCodeWidget(QWidget* parent = nullptr);
+    void setCode(const QString& code);
+private:
+    QLabel* codeLabel;
+    QPushButton* copyButton;
+};
 class Dialog : public QDialog {
 public:
     explicit Dialog(const QString& instancesDir, std::function<bool(const QString&)> instanceRunning,
@@ -20,7 +29,8 @@ private:
     std::function<bool(const QString&)> running;
     QNetworkAccessManager* network;
     QComboBox *projects, *channel;
-    QLabel *account, *status, *device;
+    QLabel *account, *status;
+    PairingCodeWidget* pairingCode;
     QPushButton *connectButton, *refreshButton, *installButton, *pushButton, *publishButton, *disconnectButton;
     QTimer* poll;
     QString deviceCode;

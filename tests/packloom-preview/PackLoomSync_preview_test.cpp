@@ -2,6 +2,8 @@
 #include "../../launcher/packloom/PackLoomSync.h"
 #include "../../launcher/packloom/PackLoomDialog.h"
 #include <QApplication>
+#include <QClipboard>
+#include <QLabel>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -59,5 +61,21 @@ int main(int argc,char**argv){
  check(get(game+"config/test.cfg")=="local"&&!QDir(journal).exists(),"journal recovery failed");
  Dialog d(fixture.path(),[](const QString&){return false;});d.show();app.processEvents();
  check(!d.findChildren<QPushButton*>().isEmpty(),"dialog failed to render");
- qInfo("PASS: staged downloads, rollback, user-file preservation, local edits, CAS base, release isolation, unsafe paths, dialog render");
+ auto* pairing=dynamic_cast<PairingCodeWidget*>(d.findChild<QWidget*>("packloomPairingCode"));
+ check(pairing && pairing->isHidden(),"pairing widget should start hidden");
+ auto* code=pairing->findChild<QLabel*>("packloomUserCode");
+ auto* copy=pairing->findChild<QPushButton*>("packloomCopyCode");
+ check(code && copy && !copy->isEnabled(),"missing pairing controls or empty copy enabled");
+ pairing->setCode("ABCD-EFGH"); app.processEvents();
+ check(pairing->isVisible() && code->text()=="ABCD-EFGH" && code->font().pointSize()>=20 && code->font().bold(),"pairing code is not prominent");
+ check(copy->isEnabled(),"copy unavailable");
+ copy->click();
+ check(QApplication::clipboard()->text()=="ABCD-EFGH" && copy->text()=="Copied!","copy must contain only the displayed pairing code");
+ pairing->setCode("JKLM-NPQR");
+ check(copy->text()=="Copy code" && code->text()=="JKLM-NPQR","new pairing did not reset feedback");
+ copy->click();
+ check(QApplication::clipboard()->text()=="JKLM-NPQR","copy reused old code");
+ pairing->setCode({});
+ check(pairing->isHidden() && !copy->isEnabled() && code->text().isEmpty(),"completed pairing left a stale code");
+ qInfo("PASS: staged downloads, rollback, user-file preservation, local edits, CAS base, release isolation, unsafe paths, dialog render, pairing code visibility and copy");
 }

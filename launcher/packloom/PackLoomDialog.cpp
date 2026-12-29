@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PackLoomDialog.h"
 #include "PackLoomSync.h"
+#include <QApplication>
 #include <QByteArray>
+#include <QClipboard>
 #include <QComboBox>
 #include <QCryptographicHash>
 #include <QDesktopServices>
@@ -12,6 +14,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QFont>
+#include <QFontDatabase>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QJsonArray>
@@ -37,6 +41,50 @@ const QString base="https://packloom.dev";
 QString endpoint(const QString& id,const QString& sub){return "/projects/"+QString::fromLatin1(QUrl::toPercentEncoding(id))+"/"+sub;}
 QString errorText(const QJsonObject& body,int status){return body.value("error").toString("HTTP "+QString::number(status));}
 }
+PairingCodeWidget::PairingCodeWidget(QWidget* parent) : QWidget(parent)
+{
+    setObjectName("packloomPairingCode");
+    auto* layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 8, 0, 8);
+    auto* instruction = new QLabel(tr("Enter this code on the PackLoom website:"), this);
+    instruction->setWordWrap(true);
+    layout->addWidget(instruction);
+    auto* row = new QHBoxLayout;
+    codeLabel = new QLabel(this);
+    codeLabel->setObjectName("packloomUserCode");
+    codeLabel->setAccessibleName(tr("PackLoom pairing code"));
+    codeLabel->setTextFormat(Qt::PlainText);
+    codeLabel->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    codeLabel->setAlignment(Qt::AlignCenter);
+    auto font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    font.setPointSize(22);
+    font.setBold(true);
+    codeLabel->setFont(font);
+    codeLabel->setStyleSheet("QLabel { background-color: palette(highlight); color: palette(highlighted-text); border-radius: 6px; padding: 8px 14px; }");
+    copyButton = new QPushButton(tr("Copy code"), this);
+    copyButton->setObjectName("packloomCopyCode");
+    copyButton->setAutoDefault(false);
+    copyButton->setToolTip(tr("Copy the pairing code to your clipboard"));
+    row->addWidget(codeLabel, 1);
+    row->addWidget(copyButton);
+    layout->addLayout(row);
+    connect(copyButton, &QPushButton::clicked, this, [this] {
+        if (codeLabel->text().isEmpty())
+            return;
+        QApplication::clipboard()->setText(codeLabel->text());
+        copyButton->setText(tr("Copied!"));
+    });
+    setCode({});
+}
+
+void PairingCodeWidget::setCode(const QString& code)
+{
+    codeLabel->setText(code);
+    copyButton->setText(tr("Copy code"));
+    copyButton->setEnabled(!code.isEmpty());
+    setVisible(!code.isEmpty());
+}
+
 Dialog::Dialog(const QString& instancesDir,std::function<bool(const QString&)> instanceRunning,QWidget* parent)
     : QDialog(parent),root(instancesDir),running(std::move(instanceRunning)) {
     setWindowTitle(tr("PackLoom projects"));
@@ -52,7 +100,7 @@ Dialog::Dialog(const QString& instancesDir,std::function<bool(const QString&)> i
     connectButton=new QPushButton(tr("Connect PackLoom"));disconnectButton=new QPushButton(tr("Disconnect"));
     refreshButton=new QPushButton(tr("Refresh projects"));
     accountRow->addWidget(connectButton);accountRow->addWidget(disconnectButton);accountRow->addWidget(refreshButton);layout->addLayout(accountRow);
-    device=new QLabel;device->setTextFormat(Qt::PlainText);device->setTextInteractionFlags(Qt::TextSelectableByMouse);device->setWordWrap(true);layout->addWidget(device);
+    pairingCode = new PairingCodeWidget(this); layout->addWidget(pairingCode);
     auto* form=new QFormLayout;
     projects=new QComboBox;
     channel=new QComboBox;
@@ -124,11 +172,15 @@ QJsonObject Dialog::request(const QString& method,const QString& path,const QJso
     return error.isEmpty()?doc.object():QJsonObject{};
 }
 void Dialog::startLogin(){
+    // Restarting the flow must not leave the old code visible or polling active.
+    poll->stop();deviceCode.clear();pairingCode->setCode({});
     QString err;auto result=request("POST","/device/start",{},false,err);
     if(!err.isEmpty()){status->setText(err);return;}
-    deviceCode=result.value("deviceCode").toString();
-    if(deviceCode.isEmpty()||result.value("userCode").toString().isEmpty()){status->setText("Invalid device response");return;}
-    device->setText(tr("Enter this code on the PackLoom website: %1").arg(result.value("userCode").toString()));
+    const auto newDeviceCode=result.value("deviceCode").toString();
+    const auto userCode=result.value("userCode").toString();
+    if(newDeviceCode.isEmpty()||userCode.isEmpty()){status->setText("Invalid device response");return;}
+    deviceCode=newDeviceCode;
+    pairingCode->setCode(userCode);
     // Fixed trusted origin, never an arbitrary URL returned by an API.
     QDesktopServices::openUrl(QUrl(base+"/launcher/connect"));poll->start();
     status->setText(tr("Waiting for browser approval. Sign into your PackLoom account and enter the displayed code."));
@@ -136,11 +188,11 @@ void Dialog::startLogin(){
 void Dialog::pollLogin(){
     poll->stop();if(deviceCode.isEmpty())return;
     QString err;auto result=request("POST","/device/poll",{{"deviceCode",deviceCode}},false,err);
-    if(!err.isEmpty()){status->setText(err);deviceCode.clear();return;}
+    if(!err.isEmpty()){status->setText(err);deviceCode.clear();pairingCode->setCode({});return;}
     if(result.value("status").toString()=="pending"){poll->start();return;}
-    if(result.value("status").toString()!="authorized"||result.value("token").toString().isEmpty()){status->setText(tr("Unexpected authorization response"));return;}
+    if(result.value("status").toString()!="authorized"||result.value("token").toString().isEmpty()){status->setText(tr("Unexpected authorization response"));deviceCode.clear();pairingCode->setCode({});return;}
     sessionToken=result.value("token").toString();accountName=result.value("user").toObject().value("name").toString();
-    deviceCode.clear();device->clear();refresh();
+    deviceCode.clear();pairingCode->setCode({});refresh();
 }
 void Dialog::refresh(){
     QString err;auto result=request("GET","/projects",{},true,err);
