@@ -124,7 +124,7 @@ jobs:
   macos:
     name: macOS universal preview
     # Compile both architectures on an Intel host to avoid ARM runner capacity outages.
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 120
     env:
       ARTIFACT_NAME: PackLoom-macOS-Universal-Qt6
@@ -138,6 +138,12 @@ jobs:
       # The hosted Intel image already has Ninja, JDK 17 and vcpkg.
       # ECM is supplied by vcpkg.json; Mono is only used for Debug NuGet caching.
       # Do not invoke Homebrew, which now builds many Intel dependencies from source.
+      - name: Select Xcode 26.2
+        shell: bash
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+          xcodebuild -version
+          xcrun --show-sdk-version
       - name: Verify preinstalled macOS build tools
         shell: bash
         run: |
