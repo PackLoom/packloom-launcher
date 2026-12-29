@@ -1,3 +1,27 @@
+# PackLoom Launcher preview
+
+This is an independent GPL-3.0-only fork of Prism Launcher for PackLoom.
+It is not affiliated with or endorsed by Prism Launcher, Mojang or Microsoft.
+Original upstream: https://github.com/PrismLauncher/PrismLauncher .
+All upstream license and attribution notices remain applicable.
+
+Click **PackLoom projects** in the launcher menu, connect using a browser device code, and choose a development workspace (editor/admin/owner) or a published release (read-only player/viewer). Development and published instances use different directories. Config pushes are review-only text edits with compare-and-swap bases; local deletions, worlds and player settings are never uploaded automatically. Admins can publish a reviewed workspace as an immutable version. Select an older published version to roll back pack-owned files.
+The preview intentionally refuses custom-uploaded mods, unpinned loaders, missing checksums, modified managed files with a remote conflict, and loader/Minecraft-version transitions on existing instances. Browser-only provider downloads require selecting the exact local file. Existing failed-download predecessors remain until all replacements are staged/verified. A failed install either rolls back or retains recovery backups; no silent conflict overwrite. No background sync and no automatic push. Launches remain normal Prism Minecraft launches with genuine Microsoft account authorization; register and configure your own permitted Microsoft client ID (no upstream API credential defaults are used).
+Launcher tokens are memory-only in this preview and may be revoked from /launcher/connect on the website. A separately enabled compatible PackLoom server is required. This branch is a portable development preview; don't install it over an existing Prism data directory. Windows portable distribution is the intended initial target; desktop packaging on other platforms and installers are not yet qualified. Never publish private backend code or credentials in this repository.
+
+
+
+## Building a Windows preview
+
+After the fork changes are reviewed/pushed, manually run the **PackLoom Windows preview** workflow. It uses upstream dependency setup (Windows 2022 MSVC, Qt 6.11.2, Java 17 and vcpkg), builds the full application, runs upstream tests and the PackLoom regression harness, installs the portable component, and uploads an unsigned artifact only. It never publishes a release or installer. The Microsoft client ID is intentionally empty in this test build; register your own approved app before distributing a gameplay-capable build.
+
+For a local native regression check with Qt 6.8+ and a C++23 compiler:
+
+    cmake -S tests/packloom-preview -B build-preview
+    cmake --build build-preview --config Release
+    ctest --test-dir build-preview -C Release --output-on-failure
+
+The focused harness uses synthetic mod/config contents and a disposable directory, not Minecraft credentials or actual worlds.
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">

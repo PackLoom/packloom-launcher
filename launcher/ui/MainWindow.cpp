@@ -43,6 +43,7 @@
 #include "FileSystem.h"
 
 #include "MainWindow.h"
+#include "packloom/PackLoomDialog.h"
 #include "ui/GuiUtil.h"
 #include "ui_MainWindow.h"
 
@@ -150,6 +151,17 @@ QString profileInUseFilter(const QString& profile, bool used)
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    auto* packloomMenu = menuBar()->addMenu(tr("PackLoom"));
+    auto* projectsAction = packloomMenu->addAction(tr("PackLoom projects"));
+    ui->mainToolBar->insertAction(ui->actionAccountsButton, projectsAction);
+    connect(projectsAction, &QAction::triggered, this, [this] {
+        PackLoom::Dialog dialog(APPLICATION->instances()->primaryDir(), [](const QString& id) {
+            auto* instance = APPLICATION->instances()->getInstanceById(id);
+            return instance && (instance->isRunning() || (instance->getLaunchTask() && instance->getLaunchTask()->isRunning()));
+        }, this);
+        dialog.exec();
+        APPLICATION->instances()->loadList();
+    });
 
     setWindowIcon(APPLICATION->logo());
     setWindowTitle(APPLICATION->applicationDisplayName());

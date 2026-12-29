@@ -808,6 +808,10 @@ SET(LAUNCHER_SOURCES
     # GUI - windows
     ui/MainWindow.h
     ui/MainWindow.cpp
+    packloom/PackLoomDialog.h
+    packloom/PackLoomDialog.cpp
+    packloom/PackLoomSync.h
+    packloom/PackLoomSync.cpp
     ui/InstanceWindow.h
     ui/InstanceWindow.cpp
     ui/ViewLogWindow.h

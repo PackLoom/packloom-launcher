@@ -1,0 +1,59 @@
+name: PackLoom Windows preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2022
+    env:
+      ARTIFACT_NAME: PackLoom-Windows-MSVC-Qt6
+      BUILD_PLATFORM: preview
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-dependencies/windows
+        with:
+          build-type: Release
+          vcvars-arch: amd64
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.15'
+      - uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: '6.11.2'
+          setup-python: false
+          aqtsource: git+https://github.com/miurahr/aqtinstall.git@16db45a70b5905ad596941b223469bc86a56901e
+          modules: qtimageformats qtnetworkauth
+      - name: Configure and build full Prism fork
+        shell: pwsh
+        run: |
+          cmake --preset ci -D VCPKG_HOST_TRIPLET=x64-windows -D VCPKG_TARGET_TRIPLET=x64-windows -D "Qt6_DIR=$env:QT_ROOT_DIR" -D Launcher_WARNING_AS_ERROR=OFF -D ENABLE_LTO=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build --preset ci --config Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --preset ci --build-config Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build and run native PackLoom regression fixture
+        shell: pwsh
+        run: |
+          cmake -S tests/packloom-preview -B build-preview -G Ninja -D CMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build-preview
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ctest --test-dir build-preview --output-on-failure
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Assemble unsigned portable preview (no installer)
+        shell: pwsh
+        run: |
+          cmake --install build --config Release --prefix install-portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --install build --config Release --prefix install-portable --component portable
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path install-portable/packloomlauncher.exe) -or !(Test-Path install-portable/portable.txt)) { throw "Portable application missing" }
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: PackLoom-Windows-x64-unsigned-preview
+          path: install-portable
+          if-no-files-found: error

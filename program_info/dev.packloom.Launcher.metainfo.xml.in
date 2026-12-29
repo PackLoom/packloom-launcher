@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop">
+  <id>@Launcher_AppID@</id>
+  <name>PackLoom Launcher</name>
+  <summary>Open-source Prism fork with PackLoom project integration</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <description><p>Independent launcher preview for PackLoom workspaces and releases, based on Prism Launcher. Not affiliated with or endorsed by Prism Launcher, Mojang or Microsoft.</p></description>
+  <url type="homepage">https://packloom.dev</url>
+  <url type="bugtracker">https://github.com/PackLoom/packloom-launcher/issues</url>
+  <launchable type="desktop-id">@Launcher_AppID@.desktop</launchable>
+</component>
